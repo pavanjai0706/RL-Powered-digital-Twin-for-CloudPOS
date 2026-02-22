@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RL Digital Twin - Cloud POS Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fas fa-robot fa-2x"></i>
+                    <div>
+                        <h1>RL Digital Twin - Cloud POS</h1>
+                        <span>Reinforcement Learning Powered Autoscaling Dashboard</span>
+                    </div>
+                </div>
+                <div class="status-indicator">
+                    <div class="status-dot" id="statusDot"></div>
+                    <span id="statusText">Stopped</span>
+                    <span id="stepCounter">Step: 0</span>
+                </div>
+            </div>
+            
+            <div class="control-panel">
+                <button class="btn btn-success" onclick="startSimulation()" id="startBtn">
+                    <i class="fas fa-play"></i> Start Simulation
+                </button>
+                <button class="btn btn-danger" onclick="stopSimulation()" id="stopBtn" disabled>
+                    <i class="fas fa-stop"></i> Stop
+                </button>
+                <button class="btn" onclick="resetSimulation()" id="resetBtn">
+                    <i class="fas fa-redo"></i> Reset
+                </button>
+                <button class="btn" onclick="stepSimulation()" id="stepBtn">
+                    <i class="fas fa-step-forward"></i> Step
+                </button>
+                <div class="speed-control">
+                    <label>Speed:</label>
+                    <input type="range" id="speedSlider" min="0.1" max="2" step="0.1" value="1">
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- Metrics Overview -->
+        <div class="metrics-grid" id="metricsGrid">
+            <!-- Latency Card -->
+            <div class="metric-card">
+                <div class="metric-header">
+                    <div class="metric-label">
+                        <i class="fas fa-clock"></i>
+                        Latency
+                    </div>
+                    <div class="metric-trend" id="latencyTrend">
+                        <i class="fas fa-minus"></i>
+                        <span>0%</span>
+                    </div>
+                </div>
+                <div class="metric-number" id="latencyValue">0.000s</div>
+                <div class="metric-subtitle" id="latencySubtitle">Waiting for data...</div>
+            </div>
+            
+            <!-- Cost Card -->
+            <div class="metric-card">
+                <div class="metric-header">
+                    <div class="metric-label">
+                        <i class="fas fa-dollar-sign"></i>
+                        Cost
+                    </div>
+                    <div class="metric-trend" id="costTrend">
+                        <i class="fas fa-minus"></i>
+                        <span>0%</span>
+                    </div>
+                </div>
+                <div class="metric-number" id="costValue">$0.00</div>
+                <div class="metric-subtitle" id="costSubtitle">Waiting for data...</div>
+            </div>
+            
+            <!-- Instances Card -->
+            <div class="metric-card">
+                <div class="metric-header">
+                    <div class="metric-label">
+                        <i class="fas fa-server"></i>
+                        Instances
+                    </div>
+                    <div class="metric-trend" id="instancesTrend">
+                        <i class="fas fa-minus"></i>
+                        <span>0%</span>
+                    </div>
+                </div>
+                <div class="metric-number" id="instancesValue">0</div>
+                <div class="metric-subtitle" id="instancesSubtitle">Waiting for data...</div>
+            </div>
+            
+            <!-- Queue Card -->
+            <div class="metric-card">
+                <div class="metric-header">
+                    <div class="metric-label">
+                        <i class="fas fa-list"></i>
+                        Queue
+                    </div>
+                    <div class="metric-trend" id="queueTrend">
+                        <i class="fas fa-minus"></i>
+                        <span>0%</span>
+                    </div>
+                </div>
+                <div class="metric-number" id="queueValue">0</div>
+                <div class="metric-subtitle" id="queueSubtitle">Waiting for data...</div>
+            </div>
+            
+            <!-- Throughput Card -->
+            <div class="metric-card">
+                <div class="metric-header">
+                    <div class="metric-label">
+                        <i class="fas fa-activity"></i>
+                        Throughput
+                    </div>
+                    <div class="metric-trend" id="throughputTrend">
+                        <i class="fas fa-minus"></i>
+                        <span>0%</span>
+                    </div>
+                </div>
+                <div class="metric-number" id="throughputValue">0 txn/s</div>
+                <div class="metric-subtitle" id="throughputSubtitle">Waiting for data...</div>
+            </div>
+            
+            <!-- SLA Compliance Card -->
+            <div class="metric-card">
+                <div class="metric-header">
+                    <div class="metric-label">
+                        <i class="fas fa-shield-check"></i>
+                        SLA Compliance
+                    </div>
+                    <div class="metric-trend" id="slaTrend">
+                        <i class="fas fa-minus"></i>
+                        <span>0%</span>
+                    </div>
+                </div>
+                <div class="metric-number" id="slaValue">100%</div>
+                <div class="metric-subtitle" id="slaSubtitle">Compliant</div>
+            </div>
+        </div>
+
+        <!-- Main Dashboard Grid -->
+        <div class="dashboard-grid">
+            <!-- Performance Charts -->
+            <div class="card grid-col-8">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <i class="fas fa-chart-line card-icon"></i>
+                        Performance Metrics
+                    </h2>
+                </div>
+                <div class="chart-container">
+                    <canvas id="performanceChart"></canvas>
+                </div>
+                <div class="legend">
+                    <div class="legend-item">
+                        <span class="legend-color" style="background-color: #3b82f6;"></span>
+                        <span>RL Agent Latency</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- System Status -->
+            <div class="card grid-col-4">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <i class="fas fa-server card-icon"></i>
+                        System Status
+                    </h2>
+                </div>
+                <div class="system-visualization">
+                    <div class="server-rack" id="serverRack">
+                        <!-- Servers will be populated by JavaScript -->
+                    </div>
+                    <div class="queue-container">
+                        <div class="metric-label">Queue Length</div>
+                        <div class="queue-bar" id="queueBar" style="width: 0%">
+                            <div class="queue-label" id="queueLabel">0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cost Analysis -->
+            <div class="card grid-col-6">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <i class="fas fa-money-bill-wave card-icon"></i>
+                        Cost Analysis
+                    </h2>
+                </div>
+                <div class="chart-container">
+                    <canvas id="costChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Action Distribution -->
+            <div class="card grid-col-6">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <i class="fas fa-cogs card-icon"></i>
+                        Action Distribution
+                    </h2>
+                </div>
+                <div class="chart-container">
+                    <canvas id="actionChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Recent Actions -->
+            <div class="card grid-col-12">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <i class="fas fa-history card-icon"></i>
+                        Recent Actions & Events
+                    </h2>
+                </div>
+                <div class="action-history" id="actionHistory">
+                    <!-- Action history will be populated by JavaScript -->
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>RL Digital Twin for Cloud POS System | Powered by DQN Reinforcement Learning</p>
+            <p>© 2024 AI & Data Science Project | Team ID-11</p>
+        </div>
+    </footer>
+
+    <!-- JavaScript Files -->
+    <script src="https://cdn.socket.io/4.5.0/socket.io.min.js"></script>
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/websocket.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Simulation - RL Digital Twin</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fas fa-play-circle fa-2x"></i>
+                    <div>
+                        <h1>Live Simulation View</h1>
+                        <span>Real-time visualization of RL agent decisions</span>
+                    </div>
+                </div>
+                <a href="/" class="btn">
+                    <i class="fas fa-arrow-left"></i> Back to Dashboard
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="dashboard-grid">
+            <!-- System Visualization -->
+            <div class="card grid-col-12">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <i class="fas fa-network-wired card-icon"></i>
+                        System Architecture Visualization
+                    </h2>
+                </div>
+                <div class="system-visualization">
+                    <div class="traffic-flow">
+                        <div class="traffic-source">
+                            <div class="traffic-icon">
+                                <i class="fas fa-users fa-2x"></i>
+                            </div>
+                            <div class="traffic-label">Customers</div>
+                        </div>
+                        <div class="flow-arrow">
+                            <i class="fas fa-arrow-right fa-2x"></i>
+                        </div>
+                        <div class="queue-visual">
+                            <div class="queue-title">Transaction Queue</div>
+                            <div class="queue-items" id="queueItems">
+                                <!-- Queue items will be added dynamically -->
+                            </div>
+                            <div class="queue-stats">
+                                <span id="queueCount">0</span> transactions waiting
+                            </div>
+                        </div>
+                        <div class="flow-arrow">
+                            <i class="fas fa-arrow-right fa-2x"></i>
+                        </div>
+                        <div class="server-cluster">
+                            <div class="cluster-title">Cloud Instances</div>
+                            <div class="server-rack" id="liveServerRack">
+                                <!-- Servers will be populated by JavaScript -->
+                            </div>
+                            <div class="cluster-stats">
+                                <span id="activeInstances">0</span> active instances
+                            </div>
+                        </div>
+                        <div class="flow-arrow">
+                            <i class="fas fa-arrow-right fa-2x"></i>
+                        </div>
+                        <div class="output-visual">
+                            <div class="output-icon">
+                                <i class="fas fa-check-circle fa-2x"></i>
+                            </div>
+                            <div class="output-label">Processed Transactions</div>
+                            <div class="output-counter" id="processedCounter">0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Decision Timeline -->
+            <div class="card grid-col-8">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <i class="fas fa-history card-icon"></i>
+                        Decision Timeline
+                    </h2>
+                </div>
+                <div class="timeline-container" id="decisionTimeline">
+                    <!-- Timeline items will be added dynamically -->
+                </div>
+            </div>
+
+            <!-- Current State -->
+            <div class="card grid-col-4">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <i class="fas fa-info-circle card-icon"></i>
+                        Current State
+                    </h2>
+                </div>
+                <div class="state-metrics">
+                    <div class="state-metric">
+                        <div class="state-label">Incoming Rate</div>
+                        <div class="state-value" id="incomingRate">0 txn/s</div>
+                    </div>
+                    <div class="state-metric">
+                        <div class="state-label">Queue Length</div>
+                        <div class="state-value" id="currentQueue">0</div>
+                    </div>
+                    <div class="state-metric">
+                        <div class="state-label">Active Instances</div>
+                        <div class="state-value" id="currentInstances">0</div>
+                    </div>
+                    <div class="state-metric">
+                        <div class="state-label">Current Latency</div>
+                        <div class="state-value" id="currentLatency">0.000s</div>
+                    </div>
+                    <div class="state-metric">
+                        <div class="state-label">Step Cost</div>
+                        <div class="state-value" id="currentCost">$0.00</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Agent Decision Panel -->
+            <div class="card grid-col-6">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <i class="fas fa-robot card-icon"></i>
+                        Agent Decision
+                    </h2>
+                </div>
+                <div class="decision-panel">
+                    <div class="decision-visual">
+                        <div class="decision-option" id="scaleDownOption">
+                            <i class="fas fa-minus-circle fa-3x"></i>
+                            <div>Scale Down</div>
+                        </div>
+                        <div class="decision-option active" id="noActionOption">
+                            <i class="fas fa-pause-circle fa-3x"></i>
+                            <div>No Action</div>
+                        </div>
+                        <div class="decision-option" id="scaleUpOption">
+                            <i class="fas fa-plus-circle fa-3x"></i>
+                            <div>Scale Up</div>
+                        </div>
+                    </div>
+                    <div class="decision-reasoning">
+                        <h3>Why this decision?</h3>
+                        <p id="decisionReasoning">Agent is evaluating current state...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Performance Impact -->
+            <div class="card grid-col-6">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <i class="fas fa-chart-bar card-icon"></i>
+                        Performance Impact
+                    </h2>
+                </div>
+                <div class="impact-metrics">
+                    <div class="impact-metric">
+                        <div class="impact-label">Latency Impact</div>
+                        <div class="impact-value positive" id="latencyImpact">-0.00s</div>
+                    </div>
+                    <div class="impact-metric">
+                        <div class="impact-label">Cost Impact</div>
+                        <div class="impact-value negative" id="costImpact">+$0.00</div>
+                    </div>
+                    <div class="impact-metric">
+                        <div class="impact-label">SLA Status</div>
+                        <div class="impact-value compliant" id="slaStatus">Compliant</div>
+                    </div>
+                    <div class="impact-metric">
+                        <div class="impact-label">Reward</div>
+                        <div class="impact-value" id="currentReward">0.00</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="https://cdn.socket.io/4.5.0/socket.io.min.js"></script>
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+    <script>
+        // Simulation-specific JavaScript
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeSimulationView();
+        });
+
+        function initializeSimulationView() {
+            // Initialize server rack
+            const serverRack = document.getElementById('liveServerRack');
+            for (let i = 1; i <= 10; i++) {
+                const server = document.createElement('div');
+                server.className = 'server inactive';
+                server.id = `liveServer${i}`;
+                server.innerHTML = `
+                    <div class="server-load" id="liveServerLoad${i}"></div>
+                    <div class="server-label">${i}</div>
+                `;
+                serverRack.appendChild(server);
+            }
+        }
+
+        // Update simulation view when data arrives
+        if (window.handleSimulationUpdate) {
+            const originalUpdate = window.handleSimulationUpdate;
+            window.handleSimulationUpdate = function(data) {
+                originalUpdate(data);
+                updateSimulationView(data);
+            };
+        }
+
+        function updateSimulationView(data) {
+            // Update queue visualization
+            updateQueueVisualization(data.queue);
+            
+            // Update server visualization
+            updateLiveServers(data.instances);
+            
+            // Update current state
+            document.getElementById('incomingRate').textContent = 
+                `${data.transactions_arrived} txn/s`;
+            document.getElementById('currentQueue').textContent = data.queue;
+            document.getElementById('currentInstances').textContent = data.instances;
+            document.getElementById('currentLatency').textContent = 
+                `${data.latency.toFixed(3)}s`;
+            document.getElementById('currentCost').textContent = 
+                `$${data.step_cost.toFixed(2)}`;
+            document.getElementById('processedCounter').textContent = data.processed;
+            document.getElementById('currentReward').textContent = data.reward.toFixed(2);
+            
+            // Update decision visualization
+            updateDecisionVisualization(data.action);
+            
+            // Update timeline
+            addTimelineItem(data);
+        }
+
+        function updateQueueVisualization(queueLength) {
+            const queueItems = document.getElementById('queueItems');
+            const queueCount = document.getElementById('queueCount');
+            
+            // Clear current items
+            queueItems.innerHTML = '';
+            
+            // Add queue items (max 20 visible)
+            const visibleItems = Math.min(queueLength, 20);
+            for (let i = 0; i < visibleItems; i++) {
+                const item = document.createElement('div');
+                item.className = 'queue-item';
+                item.innerHTML = '<i class="fas fa-shopping-cart"></i>';
+                queueItems.appendChild(item);
+            }
+            
+            queueCount.textContent = queueLength;
+        }
+
+        function updateLiveServers(activeInstances) {
+            for (let i = 1; i <= 10; i++) {
+                const server = document.getElementById(`liveServer${i}`);
+                const serverLoad = document.getElementById(`liveServerLoad${i}`);
+                
+                if (i <= activeInstances) {
+                    server.className = 'server active';
+                    // Simulate load
+                    const load = Math.random() * 80 + 20;
+                    serverLoad.style.height = `${load}%`;
+                } else {
+                    server.className = 'server inactive';
+                    serverLoad.style.height = '0%';
+                }
+            }
+            
+            document.getElementById('activeInstances').textContent = activeInstances;
+        }
+
+        function updateDecisionVisualization(action) {
+            // Reset all options
+            document.getElementById('scaleDownOption').className = 'decision-option';
+            document.getElementById('noActionOption').className = 'decision-option';
+            document.getElementById('scaleUpOption').className = 'decision-option';
+            
+            // Highlight current action
+            const actionElement = 
+                action === 0 ? 'scaleDownOption' :
+                action === 1 ? 'noActionOption' : 'scaleUpOption';
+            
+            document.getElementById(actionElement).className = 'decision-option active';
+            
+            // Update reasoning
+            const reasoning = document.getElementById('decisionReasoning');
+            const reasons = [
+                "Queue is low, scaling down to reduce costs",
+                "System is balanced, maintaining current state",
+                "Queue is growing, scaling up to prevent latency spikes"
+            ];
+            reasoning.textContent = reasons[action] || "Evaluating system state...";
+        }
+
+        function addTimelineItem(data) {
+            const timeline = document.getElementById('decisionTimeline');
+            const actionNames = ['Scale Down', 'No Action', 'Scale Up'];
+            const actionIcons = ['minus', 'pause', 'plus'];
+            const actionColors = ['danger', 'warning', 'success'];
+            
+            const timelineItem = document.createElement('div');
+            timelineItem.className = 'timeline-item';
+            timelineItem.innerHTML = `
+                <div class="timeline-marker ${actionColors[data.action]}">
+                    <i class="fas fa-${actionIcons[data.action]}"></i>
+                </div>
+                <div class="timeline-content">
+                    <div class="timeline-header">
+                        <strong>${actionNames[data.action]}</strong>
+                        <span class="timeline-time">${data.timestamp}</span>
+                    </div>
+                    <div class="timeline-body">
+                        <div class="timeline-metrics">
+                            <span>Queue: ${data.queue}</span>
+                            <span>Instances: ${data.instances}</span>
+                            <span>Latency: ${data.latency.toFixed(2)}s</span>
+                            <span>Cost: $${data.step_cost.toFixed(2)}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Add to top
+            timeline.insertBefore(timelineItem, timeline.firstChild);
+            
+            // Limit timeline items
+            if (timeline.children.length > 10) {
+                timeline.removeChild(timeline.lastChild);
+            }
+        }
+    </script>
+</body>
+</html>

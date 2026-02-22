@@ -1,0 +1,15 @@
+# Existing requirements
+numpy>=1.24.3
+torch>=2.0.1
+gymnasium>=0.29.1
+matplotlib>=3.7.2
+seaborn>=0.12.2
+pandas>=2.0.3
+tqdm>=4.65.0
+scipy>=1.11.1
+
+# NEW: Dashboard requirements
+flask>=2.3.0
+flask-socketio>=5.3.0
+eventlet>=0.33.0
+chart.js  # Will be included via CDN
